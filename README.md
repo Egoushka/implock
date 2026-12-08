@@ -8,6 +8,8 @@
 
 # implock
 
+Docs: <https://hrabovskyi.online/projects/implock/docs/>
+
 > Write a C# method signature and a doc comment once; a model writes the body once, and a committed lock file keeps it, so builds never call a model.
 
 <!-- readme:status:start -->
