@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Clean-install check: installs the latest published implock the way a stranger would and runs it once.
-# Needs curl and the .NET SDK on PATH. Nothing from a repo checkout is used. GH_TOKEN, when set, only lifts the API rate limit.
+# Needs curl; installs a .NET 10 SDK when none is on PATH. Nothing from a repo checkout is used. GH_TOKEN, when set, only lifts the API rate limit.
 set -euo pipefail
 
 repo="Egoushka/implock"
@@ -10,11 +10,18 @@ fail() { echo "OUTSIDER-FAIL: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || fail "'$1' is not on PATH; a stranger needs it to install implock"; }
 
 need curl
-need dotnet
 export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+
+# A stranger's machine may have no .NET: install the SDK the README asks for into the temp directory.
+if ! command -v dotnet >/dev/null 2>&1 || ! dotnet --list-sdks 2>/dev/null | grep -q '^1[0-9]\.'; then
+  echo "== install the .NET 10 SDK"
+  curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$work/dotnet-install.sh" || fail "could not download dotnet-install.sh"
+  DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 bash "$work/dotnet-install.sh" --channel 10.0 --install-dir "$work/dotnet" >/dev/null || fail "dotnet-install.sh failed"
+  export DOTNET_ROOT="$work/dotnet" PATH="$work/dotnet:$PATH" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+fi
 
 auth=()
 if [ -n "${GH_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer ${GH_TOKEN}"); fi
