@@ -23,6 +23,11 @@ internal static class DoctorCommand
         var plus = info.IndexOf('+', StringComparison.Ordinal);
         var version = plus < 0 ? info : info[..plus];
         var commit = plus < 0 ? "unknown" : info[(plus + 1)..];
+        const int ShortCommitLength = 12;
+        if (commit.Length > ShortCommitLength)
+        {
+            commit = commit[..ShortCommitLength];
+        }
 
         var modelFromEnv = !string.IsNullOrWhiteSpace(env(ModelRunner.EnvironmentVariable));
         var effective = modelFromEnv ? env(ModelRunner.EnvironmentVariable)! : ModelRunner.DefaultCommand;
