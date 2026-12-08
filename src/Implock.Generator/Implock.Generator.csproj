@@ -11,7 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <!-- An analyzer must reference the oldest compiler the repo supports (the Roslyn in the SDK
+         floor of global.json), or hosts running an older compiler reject it with CS9057.
+         SDK 10.0.100 ships Roslyn 5.0.0. Raise this only when the SDK floor moves, and keep
+         RoslynFloorTests.cs in the tests in step. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.0.0" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
