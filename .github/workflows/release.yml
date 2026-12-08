@@ -16,4 +16,5 @@ jobs:
     uses: Egoushka/ci/.github/workflows/release-nuget.yml@v1
     secrets: inherit
     with:
+      tag: ${{ inputs.tag }}
       projects: "src/Implock.Cli/Implock.Cli.csproj"
