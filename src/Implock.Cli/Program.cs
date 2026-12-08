@@ -15,6 +15,7 @@ internal static class Program
         usage:
           implock check [PROJECT]
           implock generate [PROJECT] [--model "COMMAND"] [--prune] [--regen ID[,ID...]]
+          implock doctor [PROJECT]
           implock report --original FILE --generated FILE --method Type.Method
                          [--seed N] [--runs N] [--fail-on-looser]
           implock --help | --version
@@ -24,7 +25,9 @@ internal static class Program
         Its default is "claude -p"; the IMPLOCK_MODEL environment variable overrides it,
         and --model overrides both.
 
-        exit codes: 0 ok, 1 findings (check, report --fail-on-looser, a refused body), 2 usage or error.
+        doctor prints one markdown report to paste into an issue; it sends nothing and prints setting names, never values.
+
+        exit codes: 0 ok, 1 findings (check, report --fail-on-looser, a refused body, a failed doctor check), 2 usage or error.
         """;
 
     private static int Main(string[] args) => Run(args, Console.Out, Console.Error);
@@ -51,6 +54,7 @@ internal static class Program
                 "check" => CheckCommand.Run(options, output, error),
                 "generate" => GenerateCommand.Run(options, output, error),
                 "report" => ReportCommand.Run(options, output, error),
+                "doctor" => DoctorCommand.Run(options, output, error),
                 _ => UsageError(error, string.Create(CultureInfo.InvariantCulture, $"unknown command '{args[0]}'")),
             };
         }

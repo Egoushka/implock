@@ -42,6 +42,8 @@ dotnet run --project src/Implock.Cli -- report --original samples/report/Origina
 `check` exits 0 with `implock: 2 method(s) locked`; `report` prints a table of the input classes where the two bodies
 disagree. implock is not on NuGet yet, so it runs from a clone.
 
+When something does not work, `implock doctor` prints a paste-able report of your setup, with nothing secret in it and nothing sent anywhere; attach it to a bug report.
+
 Building a project that uses the generator (`dotnet run --project samples/Implock.Sample`) fails today with CS9057: the
 generator references a newer compiler (5.12) than the .NET 10 SDK runs (5.9). That is
 [issue #28](https://github.com/Egoushka/implock/issues/28).

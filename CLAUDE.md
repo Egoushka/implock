@@ -22,6 +22,8 @@ Public surface (a change here is breaking and needs a major version once a versi
 - diagnostic ids IMPL001 to IMPL004 and their meaning (`AnalyzerReleases.*.md` tracks them);
 - the `implement.lock` format (`implock 1` header) and the spec hash inputs: a change to either makes every existing lock stale;
 - CLI commands, flags and exit codes (0 ok, 1 findings, 2 usage or failure).
+- `implock doctor`: a markdown report that prints setting names, never values, and redacts home paths, tokens, URLs with credentials and private addresses (`Redactor`); `DoctorTests` plants fake secrets and fails if one is printed. It sends nothing.
+- `.github/outsider.sh` installs the latest published release as a stranger would and fails when none exists.
 
 Versioning: MinVer from git tags. No tag, no NuGet publish; publishing is the owner's call.
 
