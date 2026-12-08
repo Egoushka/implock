@@ -10,6 +10,11 @@ updates:
     groups:
       all:
         patterns: ["*"]
+    ignore:
+      # The generator pins the Roslyn of the SDK floor (VersionOverride in
+      # Implock.Generator.csproj); a newer compiler reference breaks every consumer on an
+      # older SDK with CS9057. Raise it by hand when global.json moves.
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
