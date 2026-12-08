@@ -1,0 +1,25 @@
+# README system (Egoushka/ci readme-kit): the banner, the promise line and the demo are drawn from this file.
+name = "implock"
+promise = "Write a C# method signature and a doc comment once; a model writes the body once, and a committed lock file keeps it, so builds never call a model."
+kind = "tool"
+tags = ["C# / .NET 10", "Roslyn source generator", "CLI"]
+
+[demo]
+title = "the spec, its locked body, check and report on the samples in this repo"
+cols = 72
+
+[[demo.step]]
+cmd = "sed -n '9,11p' samples/Implock.Sample/Text.cs"
+
+[[demo.step]]
+cmd = "sed -n '9,11p' samples/Implock.Sample/implement.lock"
+
+[[demo.step]]
+cmd = "implock check samples/Implock.Sample"
+
+[[demo.step]]
+cmd = "implock report --original samples/report/Original.cs --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug"
+show = "7-10"
+
+[quickstart]
+image = "mcr.microsoft.com/dotnet/sdk:10.0"

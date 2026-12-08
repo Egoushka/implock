@@ -1,0 +1,16 @@
+$ sed -n '9,11p' samples/Implock.Sample/Text.cs
+    /// <summary>Counts the words in the text. Words are separated by one or more spaces.</summary>
+    [Implock.Implement("counts: WordCount(\"a  b c\") == 3", "empty: WordCount(\"\") == 0")]
+    public static partial int WordCount(string text);
+$ sed -n '9,11p' samples/Implock.Sample/implement.lock
+@@ method Implock.Sample.Text.WordCount(string)
+@@ spec 5877fef9b4b0e1af1609a93df7de18e05e421ea09a200486a63a1f52411daaa1
+| return text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+$ implock check samples/Implock.Sample
+implock: 2 method(s) locked
+$ implock report --original samples/report/Original.cs --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug
+…
+input classes explored: 48
+generated looser: 3 input classes
+generated stricter: 0 input classes
+values differ: 0 input classes

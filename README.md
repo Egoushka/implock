@@ -1,22 +1,80 @@
-<!-- readme:header:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
+  <img alt="implock: Write a C# method signature and a doc comment once; a model writes the body once, and a committed lock file keeps it, so builds never call a model." src=".github/readme/banner-light.svg" width="100%">
+</picture>
+
 <p>
-  <img alt="status: Active" src="https://img.shields.io/badge/status-Active-2ea44f">
   <a href="https://github.com/Egoushka/implock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Egoushka/implock/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="last commit" src="https://img.shields.io/github/last-commit/Egoushka/implock?label=last%20change">
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-5f5a51"></a>
 </p>
-<!-- readme:header:end -->
 
-# implock
-
-Docs: <https://hrabovskyi.online/projects/implock/docs/>
-
-> Write a C# method signature and a doc comment once; a model writes the body once, and a committed lock file keeps it, so builds never call a model.
+Write a C# method signature and a doc comment once; a model writes the body once, and a committed lock file keeps it, so builds never call a model.
 
 <!-- readme:status:start -->
 **Active**. I work on it this month.
 <!-- readme:status:end -->
 
-Code is the spec. A partial method marked `[Implement]` is the spec: its signature, its XML doc comment and optional named tests. A model fills in the body one time, and the body goes into `implement.lock`, which you review and commit like any other file. A Roslyn source generator (a compiler plug-in that adds code at build time) emits the body from the lock. Change the spec and the entry goes stale, so the build tells you.
+Model-written code is easy to get and hard to trust twice: regenerate it and the body changes, and nothing records
+what the model was asked. In implock a partial method marked `[Implement]` is the spec: its signature, its XML doc
+comment and optional named tests. A model fills in the body one time, the body goes into `implement.lock`, which you
+review and commit like any other file, and a Roslyn source generator (a compiler plug-in that adds code at build time)
+emits the body from the lock. Change the spec and the entry goes stale, so the build tells you.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/demo-dark.svg">
+  <img alt="Terminal recording: the spec, its locked body, check and report on the samples in this repo" src=".github/readme/demo-light.svg">
+</picture>
+
+<sub>Recorded by readme-kit from the samples in this repo: a spec, its entry in <code>implement.lock</code>, <code>implock check</code>, and <code>implock report</code> finding 3 input classes where the generated body is looser than the hand-written one.</sub>
+
+## Quickstart
+
+Needs the .NET 10 SDK and git; no model and no account. This checks that the sample's lock covers every spec, then
+compares a hand-written method with a generated one:
+
+```sh
+git clone https://github.com/Egoushka/implock && cd implock
+dotnet run --project src/Implock.Cli -- check samples/Implock.Sample
+dotnet run --project src/Implock.Cli -- report --original samples/report/Original.cs \
+  --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug
+```
+
+`check` exits 0 with `implock: 2 method(s) locked`; `report` prints a table of the input classes where the two bodies
+disagree. implock is not on NuGet yet, so it runs from a clone.
+
+Building a project that uses the generator (`dotnet run --project samples/Implock.Sample`) fails today with CS9057: the
+generator references a newer compiler (5.12) than the .NET 10 SDK runs (5.9). That is
+[issue #28](https://github.com/Egoushka/implock/issues/28).
+
+### Lock a body with your own model
+
+This calls a model, so it needs a model command on your machine that reads a prompt on stdin and prints a method body
+on stdout. The default is `claude -p` ([Claude Code](https://docs.anthropic.com/claude-code), signed in):
+
+```text
+dotnet run --project src/Implock.Cli -- generate samples/Implock.Sample --model "claude -p"
+```
+
+Add a body with `implock generate samples/Implock.Sample --model "your-command"`. The default model command is `claude -p`; `IMPLOCK_MODEL` and `--model` override it. `--prune` drops lock entries whose method no longer exists. `--regen ID[,ID...]` regenerates the listed methods (ids as written in `implement.lock`, separated by commas outside `<>`, `()` and `[]`) even when their lock entry is current; an empty list or an id that names no `[Implement]` method exits 2, and a refused body leaves the previous entry in place. The prompt carries signature-only outlines (no bodies) of the containing type's other members, of the project types used in the method's signature, and, one level deeper, of the project types those outlines' members name (at most 12 of them; a closing line counts the rest, so the prompt stays bounded; nested types are expanded, but the types their members name are not followed); the spec hash does not include them. Exit codes: 0 ok, 1 findings, 2 usage or failure.
+
+## What it does
+
+- `[Implock.Implement("name: Call(1) == 2", ...)]` on a bodiless partial method marks it as a spec.
+- The generator hashes the spec (SHA-256 over the normalized signature, doc comment and attribute arguments) and emits the body stored under that hash.
+- Missing, stale and orphaned entries are compiler diagnostics: IMPL001, IMPL002 and IMPL003. A malformed lock or a body that does not parse is IMPL004.
+- `implock generate` asks a model command for each missing body, checks that it compiles, and writes the lock. The lock is plain text and deterministic, so a diff shows exactly what changed ([ADR 0001](docs/adr/0001-lock-format.md)).
+- `implock report` compares a hand-written body with a generated one and lists the input classes where the original rejects and the generated body accepts: the places the model is looser than you were.
+
+## What it does not do
+
+- No API client, no network code and no keys. The model is a command you name; `implock` pipes the prompt to its
+  stdin and reads the body from its stdout.
+- The build never calls a model. Only `implock generate` does.
+- A body is checked to compile, not to behave: `generate` refuses a body that does not parse or does not compile, and
+  the `[Implement]` tests are part of the spec text, not run by the generator.
+- It is not published to NuGet yet.
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -30,45 +88,6 @@ flowchart LR
     Model --> Lock
     Gen --> Build["normal build, no model call"]
 ```
-
-## Why
-
-Model-written code is easy to get and hard to trust twice: regenerate it and the body changes, and nothing records what the model was asked. I wanted the spec to stay in the source and the answer to stay in version control, with the model used at one moment and never in the build.
-
-## What it does
-
-- `[Implock.Implement("name: Call(1) == 2", ...)]` on a bodiless partial method marks it as a spec.
-- The generator hashes the spec (SHA-256 over the normalized signature, doc comment and attribute arguments) and emits the body stored under that hash.
-- Missing, stale and orphaned entries are compiler diagnostics: IMPL001, IMPL002 and IMPL003. A malformed lock or a body that does not parse is IMPL004.
-- `implock generate` asks a model command for each missing body, checks that it compiles, and writes the lock. The lock is plain text and deterministic, so a diff shows exactly what changed ([ADR 0001](docs/adr/0001-lock-format.md)).
-- `implock report` compares a hand-written body with a generated one and lists the input classes where the original rejects and the generated body accepts: the places the model is looser than you were.
-
-Not here: no API client, no network code and no keys. The model is a command you name; `implock` pipes the prompt to its stdin and reads the body from its stdout. It is not published to NuGet yet.
-
-## Quick start
-
-Needs the .NET 10 SDK. From a clean clone:
-
-```bash
-git clone https://github.com/Egoushka/implock && cd implock
-dotnet build -c Release
-dotnet run --project src/Implock.Cli -- check samples/Implock.Sample   # exit 0: the lock is complete
-dotnet run --project samples/Implock.Sample                            # runs the generated bodies
-dotnet run --project src/Implock.Cli -- report --original samples/report/Original.cs \
-  --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug
-```
-
-The spec in your code, from `samples/Implock.Sample/Text.cs`:
-
-```csharp
-/// <summary>Counts the words in the text. Words are separated by one or more spaces.</summary>
-[Implock.Implement("counts: WordCount(\"a  b c\") == 3", "empty: WordCount(\"\") == 0")]
-public static partial int WordCount(string text);
-```
-
-Add a body with `implock generate samples/Implock.Sample --model "your-command"`. The default model command is `claude -p`; `IMPLOCK_MODEL` and `--model` override it. `--prune` drops lock entries whose method no longer exists. `--regen ID[,ID...]` regenerates the listed methods (ids as written in `implement.lock`, separated by commas outside `<>`, `()` and `[]`) even when their lock entry is current; an empty list or an id that names no `[Implement]` method exits 2, and a refused body leaves the previous entry in place. The prompt carries signature-only outlines (no bodies) of the containing type's other members, of the project types used in the method's signature, and, one level deeper, of the project types those outlines' members name (at most 12 of them; a closing line counts the rest, so the prompt stays bounded; nested types are expanded, but the types their members name are not followed); the spec hash does not include them. Exit codes: 0 ok, 1 findings, 2 usage or failure.
-
-## How it works
 
 The generator never reads a model; it reads `implement.lock` from the project's `AdditionalFiles`, keyed by method id and spec hash. The CLI is the only place a model is called, and it runs the generator again over the new entry before it saves it. A body is refused if it does not parse or if the generated file has compile errors.
 
@@ -84,17 +103,26 @@ Limits, stated plainly:
 
 | Claim | Value | Source |
 |---|---|---|
-| Automated tests | 97, 0 failed | `dotnet test` on this commit |
+| Automated tests | 106 (78 + 28), 0 failed | `dotnet test --project` on each project under `tests/` at this commit |
 | Planted looser cases found in the sample pair | 3 input classes of 48 | `implock report` on `samples/report` |
 | Looser classes for an identical pair | 0 | `ReportTests` in `tests/Implock.Cli.Tests` |
 
 ## Docs
 
+- [Guide](https://hrabovskyi.online/projects/implock/docs/) (also in [docs/guide](docs/guide/index.md)).
 - [ADR 0001: lock format](docs/adr/0001-lock-format.md): why a plain-text lock.
 - [THREAT-MODEL.md](THREAT-MODEL.md): prompts built from source, model output that gets compiled, dependencies, workflows.
 - [CLAUDE.md](CLAUDE.md): commands that prove a change and the engineering contract.
 
-## License
+## Help and feedback
+
+- **Something broke or surprised you:** [open an issue](https://github.com/Egoushka/implock/issues/new/choose). Say
+  what you ran, the output of `implock --version` (or the commit you cloned) and the diagnostic id (IMPL001 to IMPL004)
+  or exit code you got.
+- **A security problem:** follow the [security policy](https://github.com/Egoushka/implock/security/policy), not a
+  public issue.
+
+## Licence
 
 MIT, see [LICENSE](LICENSE).
 
