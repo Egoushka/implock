@@ -41,3 +41,8 @@ Hard rules:
 - `generate` verifies a body by running the generator and counting compile errors only; it does not run the spec's tests.
 - `report` is bounded differential fuzzing, not proof; its limits are stated in the README.
 - The sample lock bodies came from a scripted stand-in command, not a real model.
+
+## Landing
+- This repo lands directly through the workspace landing service (`ws ship`, `land = true` in the workspace `repos.toml`): no PR, no rebase turn; GitHub `main` is the saved copy the service pushes after its check. Workflow files, guard and secrets-policy paths and any database migration still go as a PR (a second reader is the point).
+- The check is the declared `fast_tier`, `dotnet test -c Release` over the solution (the xunit.v3 test projects are not auto-detected, so a landing without it would run no test). It needs no network service and no Docker.
+- A landing fires only `readme.yml` (push to `main`), the same as a PR merge did: `ci.yml` is PR-only, `release.yml` runs on `v*.*.*` tags, so nothing publishes until a tag is cut.
