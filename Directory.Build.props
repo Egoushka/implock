@@ -8,6 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <IsPackable>false</IsPackable>
+    <MinVerTagPrefix>v</MinVerTagPrefix>
     <Authors>Yehor Hrabovskyi</Authors>
     <Copyright>Copyright (c) 2026 Yehor Hrabovskyi</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
