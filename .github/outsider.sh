@@ -82,5 +82,6 @@ SH
 test -s "$project/implement.lock" || fail "generate wrote no implement.lock"
 "$implock" check "$project"
 
-"$implock" doctor
+# a stranger may not have `claude`: doctor checks the model command, so give it the scripted stand-in used above
+IMPLOCK_MODEL="sh $work/model.sh" "$implock" doctor
 echo "OUTSIDER-OK: implock ${version}"
