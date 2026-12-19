@@ -35,69 +35,35 @@ Model-written method bodies change when you regenerate them, and nothing records
 
 ## Quickstart
 
-Needs the .NET 10 SDK (`10.0.100` or newer; `global.json` pins the SDK version) and git. No model and no account for the check.
-
-1. Clone and build:
-
-   ```sh
-   git clone https://github.com/Egoushka/implock && cd implock
-   dotnet build -c Release
-   ```
-
-2. Check the sample lock (the sample project in this repo has two specs and a committed `implement.lock`):
-
-   ```sh
-   dotnet run --project src/Implock.Cli -- check samples/Implock.Sample
-   ```
-
-   Expected output:
-
-   ```text
-   implock: 2 method(s) locked
-   ```
-
-3. See the report on the included sample pair (a hand-written method and a looser generated one):
-
-   ```sh
-   dotnet run --project src/Implock.Cli -- report --original samples/report/Original.cs --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug
-   ```
-
-   Expected output includes:
-
-   ```text
-   input classes explored: 48
-   generated looser: 3 input classes
-   generated stricter: 0 input classes
-   values differ: 0 input classes
-   ```
-
-implock is not on NuGet yet, so it runs from a clone.
-
-To add a spec in your own project, add the generator and the lock file to your project file (declarative, no API client code):
-
-```xml
-<ItemGroup>
-  <ProjectReference Include="path/to/src/Implock.Generator/Implock.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-  <AdditionalFiles Include="implement.lock" />
-</ItemGroup>
-```
-
-Then add a spec as a partial method in a `.cs` file:
-
-```csharp
-/// <summary>Counts the words in the text. Words are separated by one or more spaces.</summary>
-[Implock.Implement("counts: WordCount(\"a  b c\") == 3", "empty: WordCount(\"\") == 0")]
-public static partial int WordCount(string text);
-```
-
-Build once to see the missing-lock diagnostic (`IMPL001`), then generate the body with a model command you trust (the command reads the prompt on standard input and prints the method body on standard output):
+Needs the .NET 10 SDK and git; no model and no account. This checks that the sample's lock covers every spec, then
+compares a hand-written method with a generated one:
 
 ```sh
-dotnet run --project src/Implock.Cli -- generate path/to/your/project --model "your-command"
+git clone https://github.com/Egoushka/implock && cd implock
+dotnet run --project src/Implock.Cli -- check samples/Implock.Sample
+dotnet run --project src/Implock.Cli -- report --original samples/report/Original.cs \
+  --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug
 ```
 
-Review `implement.lock` and commit it. The default model command is `claude -p`; `IMPLOCK_MODEL` and `--model` override it.
+`check` exits 0 with `implock: 2 method(s) locked`; `report` prints a table of the input classes where the two bodies
+disagree. implock is not on NuGet yet, so it runs from a clone.
 
+When something does not work, `implock doctor` prints a paste-able report of your setup, with nothing secret in it and nothing sent anywhere; attach it to a bug report.
+
+Building a project that uses the generator (`dotnet run --project samples/Implock.Sample`) fails today with CS9057: the
+generator references a newer compiler (5.12) than the .NET 10 SDK runs (5.9). That is
+[issue #28](https://github.com/Egoushka/implock/issues/28).
+
+### Lock a body with your own model
+
+This calls a model, so it needs a model command on your machine that reads a prompt on stdin and prints a method body
+on stdout. The default is `claude -p` ([Claude Code](https://docs.anthropic.com/claude-code), signed in):
+
+```text
+dotnet run --project src/Implock.Cli -- generate samples/Implock.Sample --model "claude -p"
+```
+
+Add a body with `implock generate samples/Implock.Sample --model "your-command"`. The default model command is `claude -p`; `IMPLOCK_MODEL` and `--model` override it. `--prune` drops lock entries whose method no longer exists. `--regen ID[,ID...]` regenerates the listed methods (ids as written in `implement.lock`, separated by commas outside `<>`, `()` and `[]`) even when their lock entry is current; an empty list or an id that names no `[Implement]` method exits 2, and a refused body leaves the previous entry in place. The prompt carries signature-only outlines (no bodies) of the containing type's other members, of the project types used in the method's signature, and, one level deeper, of the project types those outlines' members name (at most 12 of them; a closing line counts the rest, so the prompt stays bounded; nested types are expanded, but the types their members name are not followed); the spec hash does not include them. Exit codes: 0 ok, 1 findings, 2 usage or failure.
 ## What it does
 
 - `[Implock.Implement("name: Call(1) == 2", ...)]` on a bodiless partial method marks it as a spec.
