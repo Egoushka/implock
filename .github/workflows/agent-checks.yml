@@ -16,4 +16,4 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: Egoushka/agent-checks@55d93b7cfd80ea6a9af89625014c1eb1c9aed89b # v0.1.6
+      - uses: Egoushka/agent-checks@bea623268f6b9acd730013ea0d3518b28f515f56 # v1.0.0
