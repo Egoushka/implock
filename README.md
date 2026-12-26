@@ -76,10 +76,10 @@ Add a body with `implock generate samples/Implock.Sample --model "your-command"`
 
 | Claim | Value | Source | Reproduced |
 |---|---|---|---|
-| Automated test cases ([Fact]/[Theory] in `tests/`) | 93 (73 CLI + 20 Generator) | `grep -R "^\s*\[(Fact\|Theory)\]" tests` on this commit (2026-12-19) | yes, by source count; not run as `dotnet test` in this environment |
-| Looser input classes found by `report` on the included sample pair | 3 of 48 input classes explored | `dotnet run --project src/Implock.Cli -- report --original samples/report/Original.cs --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug` (see `docs/claims.md`) | not run now (no dotnet in this environment); command and sample files are in the repo |
-| Looser input classes for an identical pair | 0 | `ReportTests.Reports_zero_for_an_identical_pair` in `tests/Implock.Cli.Tests/ReportTests.cs` | not run now (no dotnet in this environment) |
-| Sample lock covers the sample specs | 2 method(s) locked | `dotnet run --project src/Implock.Cli -- check samples/Implock.Sample` (sample: `samples/Implock.Sample/`) | not run now (no dotnet in this environment); lock and spec files present |
+| Automated test cases ([Fact]/[Theory] in `tests/`) | 93 (73 CLI + 20 Generator), which run as 113 tests | `dotnet test -c Release` (2026-12-26) | 113 passed, 0 failed |
+| Looser input classes found by `report` on the included sample pair | 3 of 48 input classes explored | `dotnet run --project src/Implock.Cli -- report --original samples/report/Original.cs --generated samples/report/Generated.cs --method ReportSample.Slugs.Slug` (see `docs/claims.md`) | yes, 2026-12-26 |
+| Looser input classes for an identical pair | 0 | `ReportTests.Reports_zero_for_an_identical_pair` in `tests/Implock.Cli.Tests/ReportTests.cs` | yes, 2026-12-26 |
+| Sample lock covers the sample specs | 2 method(s) locked | `dotnet run --project src/Implock.Cli -- check samples/Implock.Sample` (sample: `samples/Implock.Sample/`) | yes, 2026-12-26 |
 
 What is not measured: correctness of generated bodies beyond compilation checks; security of model output; performance; real-model quality (the committed sample lock bodies came from a scripted stand-in command, recorded in `CLAUDE.md` and `docs/guide/quickstart.md`).
 
